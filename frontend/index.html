@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Service Desk System</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <div id="app">
+        <!-- Страница входа -->
+        <div id="login-page" class="page">
+            <div class="login-background">
+                <div class="login-overlay"></div>
+            </div>
+            <div class="login-container">
+                <div class="login-header">
+                    <div class="logo">
+                        <i class="fas fa-tools"></i>
+                        <h1>Service Desk</h1>
+                    </div>
+                    <p class="login-subtitle">Контроль заявок от: "Сервионика, ВТС, Сервисные решения"</p>
+                </div>
+                
+                <div class="login-form">
+                    <div id="login-error" class="error-message"></div>
+                    
+                    <div class="input-group">
+                        <i class="fas fa-envelope"></i>
+                        <input type="email" id="email" placeholder="Email" required>
+                    </div>
+                    
+                    <div class="input-group">
+                        <i class="fas fa-lock"></i>
+                        <input type="password" id="password" placeholder="Пароль" required>
+                    </div>
+                    
+                    <button class="login-btn" onclick="login()">
+                        <i class="fas fa-sign-in-alt"></i>
+                        Войти в систему
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Основное приложение -->
+        <div id="main-page" class="page hidden">
+            <!-- Header -->
+            <header class="app-header">
+                <div class="header-left">
+                    <div class="burger-menu" onclick="toggleMenu()">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </div>
+                    <div class="logo">
+                        <i class="fas fa-tools"></i>
+                        <span>Service Desk</span>
+                    </div>
+                    <nav class="main-nav" id="main-nav">
+                        <button class="nav-btn active" onclick="showSection('dashboard')">
+                            <i class="fas fa-chart-bar"></i>
+                            Дашборд
+                        </button>
+                        <button class="nav-btn" id="create-ticket-btn" onclick="showSection('create-ticket')">
+                            <i class="fas fa-plus-circle"></i>
+                            Новая заявка
+                        </button>
+                        <button class="nav-btn" onclick="showSection('tickets-list')">
+                            <i class="fas fa-list"></i>
+                            Все заявки
+                        </button>
+                        <button id="admin-btn" class="nav-btn hidden" onclick="showSection('users')">
+                            <i class="fas fa-users-cog"></i>
+                            Пользователи
+                        </button>
+                        <button id="delete-tickets-btn" class="nav-btn hidden" onclick="deleteCompletedTickets()">
+                            <i class="fas fa-trash"></i>
+                            Удалить завершенные
+                        </button>
+                    </nav>
+                </div>
+                
+                <div class="header-right">
+                    <button class="export-btn" id="export-btn" onclick="exportToExcel()">
+                        <i class="fas fa-file-excel"></i>
+                        Экспорт
+                    </button>
+                    <div class="user-menu">
+                        <span class="user-name" id="user-name"></span>
+                        <div class="user-role" id="user-role"></div>
+                        <button class="logout-btn" onclick="logout()">
+                            <i class="fas fa-sign-out-alt"></i>
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Main Content -->
+            <main class="app-main">
+                <!-- Дашборд -->
+                <div id="dashboard" class="section">
+                    <div class="section-header">
+                        <h2><i class="fas fa-chart-bar"></i> Дашборд</h2>
+                        <div class="header-actions">
+                            <select class="sort-select" id="dashboard-sort" onchange="loadDashboard()">
+                                <option value="newest">Сначала новые</option>
+                                <option value="oldest">Сначала старые</option>
+                                <option value="deadline">По сроку</option>
+                            </select>
+                            <button class="refresh-btn" onclick="loadDashboard()">
+                                <i class="fas fa-sync-alt"></i>
+                                Обновить
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="stats-grid">
+                        <div class="stat-card primary">
+                            <div class="stat-icon">
+                                <i class="fas fa-folder-open"></i>
+                            </div>
+                            <div class="stat-info">
+                                <h3>Открытые</h3>
+                                <span id="open-tickets" class="stat-number">0</span>
+                            </div>
+                        </div>
+
+                        <div class="stat-card warning">
+                            <div class="stat-icon">
+                                <i class="fas fa-cogs"></i>
+                            </div>
+                            <div class="stat-info">
+                                <h3>В работе</h3>
+                                <span id="in-progress-tickets" class="stat-number">0</span>
+                            </div>
+                        </div>
+
+                        <div class="stat-card success">
+                            <div class="stat-icon">
+                                <i class="fas fa-check-circle"></i>
+                            </div>
+                            <div class="stat-info">
+                                <h3>Закрытые</h3>
+                                <span id="closed-tickets" class="stat-number">0</span>
+                            </div>
+                        </div>
+
+                        <div class="stat-card info">
+                            <div class="stat-icon">
+                                <i class="fas fa-clock"></i>
+                            </div>
+                            <div class="stat-info">
+                                <h3>В ожидании</h3>
+                                <span id="awaiting-tickets" class="stat-number">0</span>
+                            </div>
+                        </div>
+
+                        <div class="stat-card danger">
+                            <div class="stat-icon">
+                                <i class="fas fa-exclamation-triangle"></i>
+                            </div>
+                            <div class="stat-info">
+                                <h3>Просроченные</h3>
+                                <span id="overdue-tickets" class="stat-number">0</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="categories">
+                        <button class="category-btn active" onclick="filterDashboardTickets('all')">
+                            <span>Все заявки</span>
+                            <span class="category-count" id="count-all">0</span>
+                        </button>
+                        <button class="category-btn" onclick="filterDashboardTickets('open')">
+                            <span>Открытые</span>
+                            <span class="category-count" id="count-open">0</span>
+                        </button>
+                        <button class="category-btn" onclick="filterDashboardTickets('in-progress')">
+                            <span>В работе</span>
+                            <span class="category-count" id="count-in-progress">0</span>
+                        </button>
+                        <button class="category-btn" onclick="filterDashboardTickets('awaiting')">
+                            <span>В ожидании</span>
+                            <span class="category-count" id="count-awaiting">0</span>
+                        </button>
+                        <button class="category-btn" onclick="filterDashboardTickets('closed')">
+                            <span>Закрытые</span>
+                            <span class="category-count" id="count-closed">0</span>
+                        </button>
+                        <button class="category-btn" onclick="filterDashboardTickets('overdue')">
+                            <span>Просроченные</span>
+                            <span class="category-count" id="count-overdue">0</span>
+                        </button>
+                    </div>
+
+                    <div class="recent-tickets">
+                        <h3>Заявки</h3>
+                        <div id="dashboard-tickets-container" class="tickets-grid"></div>
+                    </div>
+                </div>
+
+                <!-- Создание заявки -->
+                <div id="create-ticket" class="section hidden">
+                    <div class="section-header">
+                        <h2><i class="fas fa-plus-circle"></i> Создать заявку</h2>
+                    </div>
+
+                    <div class="form-card">
+                        <div class="form-group">
+                            <label for="ticket-title">Заголовок заявки *</label>
+                            <input type="text" id="ticket-title" placeholder="Краткое описание проблемы">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="ticket-description">Подробное описание</label>
+                            <textarea id="ticket-description" placeholder="Опишите проблему подробно..." rows="4"></textarea>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="ticket-priority">Приоритет</label>
+                                <select id="ticket-priority">
+                                    <option value="low">Низкий</option>
+                                    <option value="medium" selected>Средний</option>
+                                    <option value="high">Высокий</option>
+                                    <option value="critical">Критический</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="ticket-category">Категория</label>
+                                <select id="ticket-category">
+                                    <option value="hardware">Оборудование</option>
+                                    <option value="software">ПО</option>
+                                    <option value="network">Сеть</option>
+                                    <option value="other">Другое</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="ticket-company">Компания *</label>
+                                <select id="ticket-company" required>
+                                    <option value="Сервионика">Сервионика</option>
+                                    <option value="ВТС">ВТС</option>
+                                    <option value="Сервисные решения">Сервисные решения</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group" id="deadline-field">
+                                <label for="ticket-deadline">Крайний срок</label>
+                                <input type="datetime-local" id="ticket-deadline">
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="ticket-photos">Прикрепить фото (максимум 5)</label>
+                            <input type="file" id="ticket-photos" multiple accept="image/*" class="file-input">
+                        </div>
+
+                        <button class="submit-btn" onclick="createTicket()">
+                            <i class="fas fa-paper-plane"></i>
+                            Создать заявку
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Список заявок -->
+                <div id="tickets-list" class="section hidden">
+                    <div class="section-header">
+                        <h2><i class="fas fa-list"></i> Все заявки</h2>
+                        <div class="header-actions">
+                            <div class="search-box">
+                                <i class="fas fa-search"></i>
+                                <input type="text" id="ticket-search" placeholder="Поиск заявок..." oninput="filterTickets()">
+                            </div>
+                            <select class="sort-select" id="ticket-sort" onchange="loadTickets()">
+                                <option value="newest">Сначала новые</option>
+                                <option value="oldest">Сначала старые</option>
+                                <option value="deadline">По сроку</option>
+                            </select>
+                            <select class="status-filter" id="status-filter" onchange="loadTickets()">
+                                <option value="all">Все статусы</option>
+                                <option value="open">Открытые</option>
+                                <option value="in-progress">В работе</option>
+                                <option value="awaiting">В ожидании</option>
+                                <option value="closed">Закрытые</option>
+                            </select>
+                            <select class="company-filter" id="company-filter" onchange="loadTickets()">
+                                <option value="all">Все компании</option>
+                                <option value="Сервионика">Сервионика</option>
+                                <option value="ВТС">ВТС</option>
+                                <option value="Сервисные решения">Сервисные решения</option>
+                            </select>
+                            <button class="refresh-btn" onclick="loadTickets()">
+                                <i class="fas fa-sync-alt"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="tickets-container" class="tickets-grid"></div>
+                </div>
+
+                <!-- Детали заявки -->
+                <div id="ticket-detail" class="section hidden">
+                    <button class="back-btn" onclick="showSection('tickets-list')">
+                        <i class="fas fa-arrow-left"></i>
+                        Назад к списку
+                    </button>
+
+                    <div class="ticket-detail">
+                        <div class="ticket-detail-header">
+                            <h2 class="ticket-detail-title" id="detail-title"></h2>
+                            <div class="status-badge" id="detail-status"></div>
+                        </div>
+
+                        <div class="ticket-detail-content">
+                            <div class="ticket-detail-section">
+                                <h4>Информация о заявке</h4>
+                                <div class="ticket-meta" id="detail-meta"></div>
+                            </div>
+
+                            <div class="ticket-detail-section">
+                                <h4>Описание</h4>
+                                <p id="detail-description">Нет описания</p>
+                            </div>
+
+                            <div id="detail-ordered-part" class="hidden"></div>
+
+                            <div class="ticket-actions" id="detail-actions"></div>
+                        </div>
+                    </div>
+
+                    <!-- Комментарии -->
+                    <div class="comments-section">
+                        <h3>Комментарии</h3>
+                        <div class="comments-list" id="comments-list"></div>
+
+                        <div class="comment-form">
+                            <h4>Добавить комментарий</h4>
+                            <textarea id="comment-text" placeholder="Введите ваш комментарий..."></textarea>
+                            <button class="submit-btn" onclick="addComment()">
+                                <i class="fas fa-comment"></i>
+                                Добавить комментарий
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Управление пользователями -->
+                <div id="users" class="section hidden">
+                    <div class="section-header">
+                        <h2><i class="fas fa-users-cog"></i> Управление пользователями</h2>
+                        <button class="add-user-btn" onclick="showAddUserModal()">
+                            <i class="fas fa-user-plus"></i>
+                            Добавить пользователя
+                        </button>
+                    </div>
+
+                    <div id="users-container" class="tickets-grid"></div>
+                </div>
+            </main>
+        </div>
+
+        <!-- Модальные окна -->
+        <div id="add-user-modal" class="modal hidden">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>Добавить пользователя</h3>
+                    <button class="modal-close" onclick="closeModal('add-user-modal')">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label>Имя *</label>
+                        <input type="text" id="new-user-name" placeholder="Полное имя">
+                    </div>
+                    <div class="form-group">
+                        <label>Email *</label>
+                        <input type="email" id="new-user-email" placeholder="email@example.com">
+                    </div>
+                    <div class="form-group">
+                        <label>Пароль *</label>
+                        <input type="password" id="new-user-password" placeholder="Минимум 6 символов">
+                    </div>
+                    <div class="form-group">
+                        <label>Роль *</label>
+                        <select id="new-user-role">
+                            <option value="dispatcher">Диспетчер</option>
+                            <option value="engineer">Инженер</option>
+                            <option value="admin">Администратор</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn-cancel" onclick="closeModal('add-user-modal')">Отмена</button>
+                    <button class="btn-confirm" onclick="addUser()">Добавить</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="ordered-part-modal" class="modal hidden">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>Указать заказанную запчасть</h3>
+                    <button class="modal-close" onclick="closeModal('ordered-part-modal')">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label>Наименование запчасти *</label>
+                        <input type="text" id="ordered-part-input" placeholder="Введите наименование запчасти">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn-cancel" onclick="closeModal('ordered-part-modal')">Отмена</button>
+                    <button class="btn-confirm" onclick="saveOrderedPart()">Сохранить</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
